@@ -7,6 +7,9 @@
 #include <vector>
 
 #include "game/game.h"
+#ifdef FD_TEST
+#include "game/prompt.h"
+#endif
 #include "mod/context.h"
 #include "sdk/natives.gen.h"
 
@@ -361,7 +364,47 @@ void talkDraw(const TalkView& v) {
 }
 
 #ifdef FD_TEST
-void talkFontSurvey() {
+// Vietnamese in every face (Nexus 27.11 Huyarisus asked Telegraph for Vietnamese): which letters the game's fonts have.
+// Line 1: a sentence, the letters with a breve, circumflex, horn and đ (Latin-1 / Extended-A / -B), then the same toned
+// letters decomposed (base letter + combining mark) in case only the marks exist. Line 2: every toned vowel
+// (Latin-1 has à á ã è é ì í ò ó õ ù ú ý, the rest are Latin Extended Additional U+1EA0-1EF9).
+// upper: the same in capitals. Row 0 is the default text with no FONT tag (how most script mods draw).
+static void fontSurveyVi(bool upper) {
+    static const char* kFaces[] = {"$body", "$body1", "$body2", "$body3", "$title", "$title1", "$title2", "$hud",
+                                   "$handwritten", "$Handwriting", "$journal", "$ledger", "$catalog1", "$catalog2",
+                                   "$catalog3", "$catalog4", "$catalog5", "$chalk", "$wanted", "$gtaCash"};
+    const std::string l1 = upper ? "TIẾNG VIỆT: ĐƯỜNG ĐẾN TRẠI Ở PHÍA BẮC  ĂÂĐÊÔƠƯ  NFD: A\xCC\x81 A\xCC\x80 A\xCC\x89 "
+                                   "A\xCC\x83 A\xCC\xA3 O\xCC\x9B"
+                                 : "Tiếng Việt: Đường đến trại ở phía bắc  ăâđêôơư  NFD: a\xCC\x81 a\xCC\x80 a\xCC\x89 "
+                                   "a\xCC\x83 a\xCC\xA3 o\xCC\x9B";
+    const std::string l2 = upper ? "ÀÁẢÃẠ ẰẮẲẴẶ ẦẤẨẪẬ ÈÉẺẼẸ ỀẾỂỄỆ ÌÍỈĨỊ ÒÓỎÕỌ ỒỐỔỖỘ ỜỚỞỠỢ ÙÚỦŨỤ ỪỨỬỮỰ ỲÝỶỸỴ"
+                                 : "àáảãạ ằắẳẵặ ầấẩẫậ èéẻẽẹ ềếểễệ ìíỉĩị òóỏõọ ồốổỗộ ờớởỡợ ùúủũụ ừứửữự ỳýỷỹỵ";
+    box(0, 0, 1600, 900, {20, 16, 12, 215});
+    // row 0: no FONT tag, plain LITERAL_STRING
+    float sc = 15 * pxScale();
+    for (int k = 0; k < 2; ++k) {
+        UIDEBUG::_BG_SET_TEXT_COLOR(kGold.r, kGold.g, kGold.b, kGold.a);
+        UIDEBUG::_BG_SET_TEXT_SCALE(sc, sc);
+        fd::invoke<void>(0xBE5261939FBECB8CULL, false);  // SET_TEXT_CENTRE
+        UIDEBUG::_BG_DISPLAY_TEXT(game::literal(k ? l2 : "default  " + l1), X(20), Y(6 + k * 19.0f));
+    }
+    float y = 48;
+    for (const char* f : kFaces) {
+        say(std::string(f) + "  " + l1, 20, y, 15, kLight, Left, f);
+        say(l2, 20, y + 19, 15, kDim, Left, f);
+        y += 40;
+    }
+    // a prompt (button hint), the other place script mods put text
+    static game::UiPrompt prompt;
+    if (!prompt.created()) prompt.create("INPUT_CONTEXT_X", upper ? "GỌI CHÓ ĐẾN ĐÂY" : "Gọi chó đến đây (ăơư ảạ ỹ)");
+    prompt.show(true);
+}
+
+void talkFontSurvey(int mode) {
+    if (mode) {
+        fontSurveyVi(mode == 2);
+        return;
+    }
     static const char* kFaces[] = {"$body", "$body1", "$body2", "$body3", "$title", "$title1", "$title2", "$hud",
                                    "$handwritten", "$Handwriting", "$journal", "$ledger", "$catalog1", "$catalog2",
                                    "$catalog3", "$catalog4", "$catalog5", "$chalk", "$wanted", "$gtaCash"};

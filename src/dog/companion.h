@@ -85,6 +85,7 @@ private:
     game::UiPrompt stayPrompt_, praisePrompt_, homePrompt_, tamePrompt_, revivePrompt_;
     Blip woundedBlip_ = 0;
     int woundedGraceUntil_ = 0;
+    int revivedHealth_ = 0, revivedUpUntil_ = 0;  // see updateWounded
     int nextWoundedCheck_ = 0;
     int nextAwayCheck_ = 0;
     Ped tameCandidate_ = 0;

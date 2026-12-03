@@ -38,7 +38,8 @@ static int g_ctlUntil = 0;  // see probeControls
 static int g_aimUntil = 0, g_aimNext = 0;  // see aimlog
 static int g_watchUntil = 0;  // see watchHud
 static int g_spritesUntil = 0;  // see drawSprites
-static int g_fontsUntil = 0;    // see ui::talkFontSurvey
+static int g_hpUntil = 0;  // 'doghp': the dog's health line by line (03.12: revived, down again 8 s later at 1.4 %)
+static int g_fontsUntil = 0, g_fontsMode = 0;  // see ui::talkFontSurvey
 static std::vector<std::pair<std::string, std::string>> g_sprites;
 // camera checks (Nexus 27.11 StupidWorm: «companion camera zoom out ... the fov gets all screwed whenever my dog is near me»)
 static int g_camUntil = 0, g_camNext = 0, g_camEvery = 250;  // see camLog
@@ -230,8 +231,9 @@ static void run(const std::vector<std::string>& a) {
     } else if (cmd == "tune" && a.size() >= 3) {  // tune <Companion.dat key> <value>: live, not saved
         c.tuning.set(a[1], a[2]);
         FD_INFO("test: tune %s = %s", a[1].c_str(), a[2].c_str());
-    } else if (cmd == "fonts") {  // fonts <seconds>: sample lines in the game's font faces
+    } else if (cmd == "fonts") {  // fonts <seconds> [vi|viu]: sample lines in the game's font faces (Vietnamese)
         g_fontsUntil = now() + int(num(1, 20) * 1000);
+        g_fontsMode = a.size() > 2 ? (a[2] == "viu" ? 2 : a[2] == "vi" ? 1 : 0) : 0;
     } else if (cmd == "stray" && a.size() >= 2) {
         const BreedDef* b = c.breeds.find(a[1]);
         if (!b) { FD_INFO("test: no breed %s", a[1].c_str()); return; }
@@ -423,6 +425,19 @@ static void run(const std::vector<std::string>& a) {
         // walker [metres]: a stranger walking past (shy of strangers, guard L1)
         Ped s = spawnPed("a_m_m_rancher_01", add(p, scale(fwd, float(num(1, 8)))), 0);
         if (s) { g_spawned.push_back(s); TASK::TASK_GO_TO_ENTITY(s, pl, -1, 1.0f, 1.0f, 0, 0); }
+    } else if (cmd == "doghp") {  // doghp <seconds>
+        g_hpUntil = now() + int(num(1, 60) * 1000);
+    } else if (cmd == "gun" && comp.present()) {
+        // gun <damage> [weapon]: a real bullet into the dog from 4 m (the owner is the closest stranger, else nobody)
+        Vector3 to = pos(comp.ped()), from = add(to, Vector3(4.0f, 0.0f, 1.2f));
+        Hash w = MISC::GET_HASH_KEY(a.size() > 2 ? a[2].c_str() : "WEAPON_REPEATER_CARBINE");
+        to.z += 0.25f;
+        Ped by = 0;
+        int peds[128], n = worldGetAllPeds(peds, 128);
+        for (int i = 0; i < n; ++i)
+            if (peds[i] != pl && peds[i] != comp.ped() && alive(peds[i]) && PED::IS_PED_HUMAN(peds[i]) && (!by || dist(peds[i], pl) < dist(by, pl))) by = peds[i];
+        MISC::SHOOT_SINGLE_BULLET_BETWEEN_COORDS(from.x, from.y, from.z, to.x, to.y, to.z, int(num(1, 200)), true, w, by, true, false, 1000.0f, true);
+        FD_INFO("test: a bullet into the dog, %d damage, by %d", int(num(1, 200)), by);
     } else if (cmd == "hurt" && comp.present()) {
         int mx = ENTITY::GET_ENTITY_MAX_HEALTH(comp.ped(), false);
         ENTITY::SET_ENTITY_HEALTH(comp.ped(), std::max(1, int(mx * num(1, 10) / 100.0)), 0);
@@ -1201,7 +1216,18 @@ void tick() {
         aimLog();
     }
     if (now() < g_spritesUntil) drawSprites();
-    if (now() < g_fontsUntil) ui::talkFontSurvey();
+    if (now() < g_fontsUntil) ui::talkFontSurvey(g_fontsMode);
+    if (now() < g_hpUntil && companion().ped() && exists(companion().ped())) {
+        static int lastHp = -1, lastMax = -1, lastAt = 0;
+        Ped d = companion().ped();
+        int hp = ENTITY::GET_ENTITY_HEALTH(d), mx = ENTITY::GET_ENTITY_MAX_HEALTH(d, false);
+        if ((hp != lastHp || mx != lastMax) && now() - lastAt > 200) {
+            FD_INFO("test: dog %d of %d (max with p1=1 %d), writhe %d incapacitated %d damageable %d wounded %d", hp, mx,
+                    ENTITY::GET_ENTITY_MAX_HEALTH(d, true), int(TASK::IS_PED_IN_WRITHE(d)), int(PED::IS_PED_INCAPACITATED(d)),
+                    int(ENTITY::_GET_ENTITY_CAN_BE_DAMAGED(d)), int(companion().record() && companion().record()->woundedUntil > 0));
+            lastHp = hp; lastMax = mx; lastAt = now();
+        }
+    }
     if (now() < g_ctlUntil) probeControls();
     if (now() < g_watchUntil) watchHud();
     if (now() < g_orbitUntil) CAMERA::SET_THIRD_PERSON_CAM_ORBIT_DISTANCE_LIMITS_THIS_UPDATE(g_orbitMin, g_orbitMax);

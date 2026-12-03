@@ -389,6 +389,7 @@ void Companion::updatePrompts() {
 }
 
 void Companion::follow() {
+    if (DogRecord* d = record(); d && d->woundedUntil > 0) return;  // lies wounded: a whistle must not clear its tasks
     stay_ = false;
     Ped pl = player();
     FLOCK::SET_ANIMAL_TUNING_FLOAT_PARAM(ped_, 165, 5.0f);
@@ -697,9 +698,21 @@ bool Companion::updateWounded() {
     bool down = living && (TASK::IS_PED_IN_WRITHE(ped_) || PED::IS_PED_INCAPACITATED(ped_));
     if (d->woundedUntil <= 0) {
         if (!living) return false;
+        // The game finishes a revive a moment after _INCAPACITATED_REVIVE and then sets its own health: 100, whatever the
+        // maximum (window 03.12: half of 1104 set, 100 left). Below wounded.health_pct that put the dog down again as soon
+        // as the grace ended, one reviver after another. So the half is set again once the dog is up, for a second.
+        if (revivedHealth_) {
+            if (!down && !revivedUpUntil_) revivedUpUntil_ = now() + 1000;
+            if (!down && ENTITY::GET_ENTITY_HEALTH(ped_) < revivedHealth_) ENTITY::SET_ENTITY_HEALTH(ped_, revivedHealth_, 0);
+            if ((revivedUpUntil_ && now() >= revivedUpUntil_) || now() >= woundedGraceUntil_) revivedHealth_ = revivedUpUntil_ = 0;
+        }
         double pct = ctx().tunef("wounded.health_pct", 12);
         bool low = ENTITY::GET_ENTITY_HEALTH(ped_) * 100.0 <= pct * ENTITY::GET_ENTITY_MAX_HEALTH(ped_, false);
-        if ((down || low) && now() >= woundedGraceUntil_) startWounded();
+        if ((down || low) && now() >= woundedGraceUntil_) {
+            FD_INFO("down: health %d of %d, writhe %d, incapacitated %d", ENTITY::GET_ENTITY_HEALTH(ped_),
+                    ENTITY::GET_ENTITY_MAX_HEALTH(ped_, false), int(TASK::IS_PED_IN_WRITHE(ped_)), int(PED::IS_PED_INCAPACITATED(ped_)));
+            startWounded();
+        }
         return false;
     }
     if (living) {
@@ -715,7 +728,9 @@ bool Companion::updateWounded() {
             PED::_INCAPACITATED_REVIVE(ped_, ped_);
             TASK::CLEAR_PED_TASKS(ped_, true, true);
             endWounded(true);  // the real maximum first, then half of it
-            ENTITY::SET_ENTITY_HEALTH(ped_, ENTITY::GET_ENTITY_MAX_HEALTH(ped_, false) / 2, 0);
+            revivedHealth_ = ENTITY::GET_ENTITY_MAX_HEALTH(ped_, false) / 2;
+            revivedUpUntil_ = 0;
+            ENTITY::SET_ENTITY_HEALTH(ped_, revivedHealth_, 0);
             helpText(ctx().f("help.revived", {{"name", d->name}}, d->female));
             follow();
             return false;

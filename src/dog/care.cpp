@@ -22,7 +22,8 @@ static int g_lastHealth = 0, g_lastHealthAt = 0, g_brushDoneAt = 0, g_healDoneAt
 static bool g_resting = false, g_healOffered = false, g_limpShown = false;
 static int g_dirtLook = 0;  // 0 clean, 1 dusty, 2 muddy (as last applied)
 
-static const char* kMedicine[] = {"CONSUMABLE_HORSE_MEDICINE", "CONSUMABLE_HORSE_STIMULANT", "CONSUMABLE_HEALTH_CURE"};
+static const char* kMedicine[] = {"CONSUMABLE_HORSE_MEDICINE_USED", "CONSUMABLE_HORSE_MEDICINE", "CONSUMABLE_MEDICINE",
+                                         "CONSUMABLE_HORSE_STIMULANT"};
 
 bool offersButton1() { return g_healOffered; }
 
@@ -127,11 +128,12 @@ void tick() {
         comp.save();
     }
 
-    // heal a limp
+    // heal a limp or a hurt dog: before feeding, which is on the same button (03.12: he wanted to heal and fed it instead;
+    // a hurt dog that did not limp could not be healed at all)
     const char* med = nullptr;
     for (const char* x : kMedicine)
         if (itemCount(x) > 0) { med = x; break; }
-    g_healOffered = close && d->limp && med && !behaviour::feedOffered();
+    g_healOffered = close && (d->limp || hp < maxHp * c.tunef("care.heal_from", 0.7)) && med && !g_healDoneAt;
     g_heal.setTarget(dog);
     g_heal.show(g_healOffered);
     if (g_healOffered && g_heal.fired() && takeItem(med)) {
@@ -143,6 +145,7 @@ void tick() {
         d->limp = false;
         d->limpUntil = 0;
         ENTITY::SET_ENTITY_HEALTH(dog, maxHp, 0);
+        FD_INFO("healed: health %d -> %d", hp, maxHp);
         comp.addBond(c.tunef("bond.heal", 4), "heal", 120000);
         comp.save();
     }

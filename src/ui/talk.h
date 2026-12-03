@@ -32,7 +32,7 @@ bool talkTexturesReady();  // our paper streamed (LML); without it a plain paper
 int talkVisibleRows();      // how many answers fit; the list scrolls past that
 
 #ifdef FD_TEST
-void talkFontSurvey();  // test hook: sample lines in the game's font faces
+void talkFontSurvey(int mode = 0);  // test hook: sample lines in the game's font faces (1/2 = Vietnamese, capitals)
 #endif
 
 }  // namespace fd::ui

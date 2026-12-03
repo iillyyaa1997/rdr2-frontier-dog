@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6
+- A revived dog stays on its feet. The game gives a revived animal 100 health whatever its maximum, which since 0.1.2 is
+  below the mark where the mod calls a dog wounded: 8 seconds later it was down again, and the reviver was gone.
+- Heal shows for any hurt dog (below 70 % health), not only a limping one, and comes before Feed (both are on one button).
+  It also takes an opened bottle of horse medicine and Arthur's own Health Cure.
+- A whistle no longer disturbs a dog lying wounded.
+
 ## 0.1.5
 - "Sic 'em" no longer stops showing after a minute or two of aiming at new people and animals (Nexus 27.11 RsLeon). The
   game only ever added our button to the prompt group of each new target and never took it out of the old ones; after

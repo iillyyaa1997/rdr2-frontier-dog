@@ -1,4 +1,5 @@
 #include "dog/behaviour.h"
+#include "dog/care.h"
 #include "dog/stables.h"
 
 #include <algorithm>
@@ -211,7 +212,7 @@ static void updateFeed(Ped dog, DogRecord& d) {
     bool hungry = d.hunger >= ctx().tunef("hunger.feed_from", 20);
     g_feed.setTarget(dog);
     if (food) g_feed.setText(ctx().f("prompt.feed_with", {{"food", ctx().t(std::string("food.") + food)}}));
-    g_feedOffered = close && hungry && food;
+    g_feedOffered = close && hungry && food && !care::offersButton1();
     g_feed.show(g_feedOffered);
     if (food && g_feed.fired() && takeItem(food)) {
         bool treat = std::string(food) == "CONSUMABLE_DOG_TREAT";
