@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+- While Arthur rides, the dog runs at the horse's side without stopping. It used to catch up, stand still at the horse and
+  fall 13-18 m back at a trot before it sprinted again.
+
 ## 0.1.7
 - A dog killed outright (a headshot, an explosion, several men at once) goes down wounded first, like after any other hit:
   a reviver can still save it. ProtectFromInstantDeath=1 still makes explosions and headshots harmless to it.

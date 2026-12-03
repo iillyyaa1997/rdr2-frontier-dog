@@ -5,6 +5,11 @@ whistle.range=220,280,350
 # while Arthur rides and the dog is farther than follow.boost_from_m behind, it sprints after him at once and runs this
 # much faster (0.1.2)
 follow.mounted_rate=1.5
+# 4 m to boost_from_m behind: a little faster; its place at the horse: metres to the right, metres ahead, how near it must be
+follow.mounted_near_rate=1.15
+follow.mounted_side=1.8
+follow.mounted_back=-0.5
+follow.mounted_stop=0.5
 follow.boost_from_m=8
 # while Arthur rides: a dog farther than this that is not closing in comes after him out of his view
 follow.mounted_arrive_m=60

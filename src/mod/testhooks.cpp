@@ -38,6 +38,7 @@ static int g_ctlUntil = 0;  // see probeControls
 static int g_aimUntil = 0, g_aimNext = 0;  // see aimlog
 static int g_watchUntil = 0;  // see watchHud
 static int g_spritesUntil = 0;  // see drawSprites
+static int g_paceUntil = 0;  // 'pace': how the dog keeps up with the ridden horse, every 2 s
 static int g_hpUntil = 0;  // 'doghp': the dog's health line by line (03.12: revived, down again 8 s later at 1.4 %)
 static int g_fontsUntil = 0, g_fontsMode = 0;  // see ui::talkFontSurvey
 static std::vector<std::pair<std::string, std::string>> g_sprites;
@@ -425,6 +426,8 @@ static void run(const std::vector<std::string>& a) {
         // walker [metres]: a stranger walking past (shy of strangers, guard L1)
         Ped s = spawnPed("a_m_m_rancher_01", add(p, scale(fwd, float(num(1, 8)))), 0);
         if (s) { g_spawned.push_back(s); TASK::TASK_GO_TO_ENTITY(s, pl, -1, 1.0f, 1.0f, 0, 0); }
+    } else if (cmd == "pace") {  // pace <seconds>
+        g_paceUntil = now() + int(num(1, 60) * 1000);
     } else if (cmd == "doghp") {  // doghp <seconds>
         g_hpUntil = now() + int(num(1, 60) * 1000);
     } else if (cmd == "gun" && comp.present()) {
@@ -1217,6 +1220,16 @@ void tick() {
     }
     if (now() < g_spritesUntil) drawSprites();
     if (now() < g_fontsUntil) ui::talkFontSurvey(g_fontsMode);
+    if (now() < g_paceUntil && companion().ped() && exists(companion().ped())) {
+        static int at = 0;
+        if (now() >= at) {
+            at = now() + 2000;
+            Ped d = companion().ped(), m = PED::GET_MOUNT(player());
+            static const Hash kFollow = MISC::GET_HASH_KEY("SCRIPT_TASK_FOLLOW_TO_OFFSET_OF_ENTITY");
+            FD_INFO("test: pace horse %.1f m/s, dog %.1f m/s, %.0f m apart, follow task %d", m ? ENTITY::GET_ENTITY_SPEED(m) : 0.0f,
+                    ENTITY::GET_ENTITY_SPEED(d), dist(d, player()), TASK::GET_SCRIPT_TASK_STATUS(d, kFollow, true));
+        }
+    }
     if (now() < g_hpUntil && companion().ped() && exists(companion().ped())) {
         static int lastHp = -1, lastMax = -1, lastAt = 0;
         Ped d = companion().ped();

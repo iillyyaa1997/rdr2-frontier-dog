@@ -532,27 +532,34 @@ void Companion::updateFollow() {
     float range = whistleRange();
     bool busy = PED::IS_PED_IN_COMBAT(ped_, 0) || TASK::IS_PED_IN_WRITHE(ped_) || behaviour::busy();
     bool inside = INTERIOR::GET_INTERIOR_FROM_ENTITY(pl) && !ctx().ini.getBool("AllowEnteringInteriors", false);
-    // While Arthur rides and the dog is more than follow.boost_from_m behind, it sprints after him at once and runs
-    // faster than a dog can: following as a group member alone is a trot, it fell behind even a trotting horse (22.11:
-    // 3.8 m/s behind 4.2 m/s, 9 -> 24 m in 40 s) and ran only from kFollowGap (25 m) on. The rate override lasts one
-    // frame, so it is set every frame it applies; the sprint task is given again only once it has ended (it ends at 4 m,
-    // then the dog keeps to Arthur's side as a group member).
-    bool mountedBehind = !stay_ && !busy && !inside && PED::IS_PED_ON_MOUNT(pl) && dd > float(ctx().tunef("follow.boost_from_m", 8));
-    if (mountedBehind) {
-        PED::SET_PED_MOVE_RATE_OVERRIDE(ped_, float(ctx().tunef("follow.mounted_rate", 1.5)));
-        if (t >= nextSprint_) {
+    // While Arthur rides the dog runs at the horse's side and does not stop there (window 03.12: told only to catch up, it
+    // stood still at the horse, fell 13-18 m back at a trot and sprinted again). Following as a group member alone is a
+    // trot, slower than a trotting horse (22.11: 3.8 m/s behind 4.2 m/s), and from follow.boost_from_m behind it runs
+    // faster than a dog can. The rate override lasts one frame, so it is set every frame it applies.
+    bool riding = !stay_ && !busy && !inside && PED::IS_PED_ON_MOUNT(pl);
+    if (riding) {
+        Ped horse = PED::GET_MOUNT(pl);
+        float from = float(ctx().tunef("follow.boost_from_m", 8));
+        if (dd > from) PED::SET_PED_MOVE_RATE_OVERRIDE(ped_, float(ctx().tunef("follow.mounted_rate", 1.5)));
+        else if (dd > 4.0f) PED::SET_PED_MOVE_RATE_OVERRIDE(ped_, float(ctx().tunef("follow.mounted_near_rate", 1.15)));
+        float side = float(ctx().tunef("follow.mounted_side", 1.8)), back = float(ctx().tunef("follow.mounted_back", -0.5)),
+              stop = float(ctx().tunef("follow.mounted_stop", 0.5));
+        static float was = 0;  // the test hook 'tune' changes the place at the horse live
+        bool changed = was != side * 100 + back * 10 + stop;
+        if ((t >= nextSprint_ || changed) && ENTITY::GET_ENTITY_SPEED(horse) > 1.0f) {
             nextSprint_ = t + 1500;
             static const Hash kFollowTask = MISC::GET_HASH_KEY("SCRIPT_TASK_FOLLOW_TO_OFFSET_OF_ENTITY");
             int st = TASK::GET_SCRIPT_TASK_STATUS(ped_, kFollowTask, true);
-            if (st != 0 && st != 1) {  // 0 = about to start, 1 = running
-                TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(ped_, pl, 0, 0, 0, 3.0f, 100000, 4.0f, false, false, false, false, false, false);
-                if (!sprinting_) FD_INFO("dog %.0f m behind the horse: sprints after Arthur (task status was %d)", dd, st);
+            if (!sprinting_ || changed || (st != 0 && st != 1)) {  // 0 = about to start, 1 = running
+                TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(ped_, horse, side, back, 0, 3.0f, -1, stop, true, false, false, false, false, false);
+                if (!sprinting_) FD_INFO("runs with the horse, %.0f m behind it (task status was %d)", dd, st);
                 sprinting_ = true;
+                was = side * 100 + back * 10 + stop;
             }
         }
-    } else if (sprinting_ && dd <= float(ctx().tunef("follow.boost_from_m", 8))) {
+    } else if (sprinting_) {  // Arthur is off the horse (or the dog has something to do): back to following him
         sprinting_ = false;
-        FD_DEBUG("dog caught up with the horse (%.0f m)", dd);
+        if (!stay_ && !busy && !inside) follow();
     }
     if (stay_ || busy || inside) {
         stuckSince_ = 0;
@@ -573,7 +580,10 @@ void Companion::updateFollow() {
     // left behind or stuck: run to Arthur again (re-issued at most every 6 s while not closing in)
     if (t >= nextFollowCheck_) {
         nextFollowCheck_ = t + kStuckCheckMs;
-        if (!stuckSince_ || dd > lastFollowDist_ - 2.0f) {
+        if (riding && sprinting_ && ENTITY::GET_ENTITY_SPEED(ped_) > 4.0f) {
+            // at full run already: starting it over would only cost it a second (the horse is simply faster, flat out)
+        } else if (!stuckSince_ || dd > lastFollowDist_ - 2.0f) {
+            sprinting_ = false;  // the run with the horse starts over too
             TASK::CLEAR_PED_TASKS(ped_, true, true);
             TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(ped_, pl, 0, 0, 0, 3.0f, 100000, 5.0f, false, false, false, false, false, false);
             FD_INFO("dog left behind at %.0f m: running to Arthur", dd);
