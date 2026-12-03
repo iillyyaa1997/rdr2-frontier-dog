@@ -48,7 +48,7 @@ better, and has a character of its own. Every system below can be switched off i
 - A badly hurt dog goes down and waits 5, 15 or 30 minutes (by bond) for a Dog Reviver or a Horse Reviver; revived dogs
   limp until treated with horse medicine or a tonic.
 - Not saved in time, it is nursed back in camp for a day and returns one grade lower instead of dying; an Ailing dog
-  that falls dies for good. Explosions and headshots kill outright, as with horses (optional protection in the ini).
+  that falls dies for good. A hit that kills outright puts it down wounded too (0.1.7; optional protection from explosions and headshots in the ini).
 - Whoever was fighting a downed dog turns on Arthur instead of finishing it.
 - `Invincible=1` in the ini: nothing hurts the dog, so it never goes down (asked for on Nexus 22.11; bullets checked in
   game). Damage dealt straight from another mod's script is topped up at once, but one such hit bigger than the

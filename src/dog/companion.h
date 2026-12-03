@@ -53,6 +53,7 @@ private:
     void updateHealth();
     void updateStrays();
     void died();
+    bool fallWounded();     // killed outright: lies wounded instead
     bool updateWounded();   // true while the wounded state owns the dog this frame
     void startWounded();
     void endWounded(bool revived);

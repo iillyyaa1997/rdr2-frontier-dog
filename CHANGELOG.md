@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+- A dog killed outright (a headshot, an explosion, several men at once) goes down wounded first, like after any other hit:
+  a reviver can still save it. ProtectFromInstantDeath=1 still makes explosions and headshots harmless to it.
+
 ## 0.1.6
 - A revived dog stays on its feet. The game gives a revived animal 100 health whatever its maximum, which since 0.1.2 is
   below the mark where the mod calls a dog wounded: 8 seconds later it was down again, and the reviver was gone.

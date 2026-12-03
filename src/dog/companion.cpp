@@ -295,7 +295,7 @@ void Companion::tick() {
         return;
     }
     if (ENTITY::IS_ENTITY_DEAD(ped_)) {
-        died();
+        if (!fallWounded()) died();
         return;
     }
     // a scaled-down dog has a shrunken collision capsule and falls through the ground: 0.6 every frame keeps it up
@@ -803,6 +803,41 @@ void Companion::updateAway() {
 }
 
 // ---------------------------------------------------------------- death -> grade down (D107–D113)
+
+// Killed outright, skipping the wounded state (window 03.12: three men, 1104 health gone in 5 s). Up to 0.1.6 that was the
+// end, as with a horse (old D81); his pick of 03.12: it always goes down wounded first. The body is replaced by the same
+// dog lying wounded in its place, so a reviver can still save it.
+bool Companion::fallWounded() {
+    DogRecord* d = record();
+    if (!d || !exists(ped_) || !ctx().tune("wounded.instead_of_death", 1)) return false;
+    Vector3 at = pos(ped_);
+    float heading = ENTITY::GET_ENTITY_HEADING(ped_);
+    Entity by = PED::GET_PED_SOURCE_OF_DEATH(ped_);
+    FD_INFO("killed outright: cause 0x%08X, by %d (model 0x%08X), lies wounded instead", PED::GET_PED_CAUSE_OF_DEATH(ped_), by,
+            by && ENTITY::DOES_ENTITY_EXIST(by) ? ENTITY::GET_ENTITY_MODEL(by) : 0);
+    if (ENTITY::GET_ENTITY_SUBMERGED_LEVEL(ped_) > 0.5f) {  // in deep water nobody could reach it: beside Arthur, if he is ashore
+        Vector3 shore;
+        if (ENTITY::GET_ENTITY_SUBMERGED_LEVEL(player()) > 0.5f || !safeCoord(add(pos(player()), Vector3(2, 2, 0)), shore)) return false;
+        at = shore;
+    }
+    long long until = d->woundedUntil;  // it was down already: the same time left
+    releasePed(false);
+    Ped dog = spawnPed(d->model.empty() ? "a_c_doghobo_01" : d->model, at, heading);
+    if (!dog) {  // the next tick brings it back where it fell (updateWounded)
+        FD_WARN("no new ped for the wounded dog yet");
+        auto waits = ctx().tuning.getFloats("wounded.wait_min");
+        double minutes = d->bondLevel - 1 < int(waits.size()) ? waits[d->bondLevel - 1] : 5.0;
+        d->woundedUntil = until > 0 ? until : unixNow() + (long long)(minutes * 60);
+        d->woundedX = at.x; d->woundedY = at.y; d->woundedZ = at.z;
+        save();
+        return true;
+    }
+    coat::dress(dog, *d);
+    setup(dog);
+    startWounded();
+    if (until > 0) d->woundedUntil = until;
+    return true;
+}
 
 void Companion::died() {
     DogRecord* d = record();
