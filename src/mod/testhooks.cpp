@@ -428,6 +428,18 @@ static void run(const std::vector<std::string>& a) {
         if (s) { g_spawned.push_back(s); TASK::TASK_GO_TO_ENTITY(s, pl, -1, 1.0f, 1.0f, 0, 0); }
     } else if (cmd == "pace") {  // pace <seconds>
         g_paceUntil = now() + int(num(1, 60) * 1000);
+    } else if (cmd == "boom" && comp.present()) {  // boom [type] [scale] [metres]: an explosion by the dog
+        Vector3 d = pos(comp.ped());
+        FIRE::ADD_EXPLOSION(d.x + float(num(3, 0.5)), d.y, d.z, int(num(1, 2)), float(num(2, 1)), true, false, 1.0f);
+        FD_INFO("test: explosion type %d scale %.1f %.1f m from the dog", int(num(1, 2)), num(2, 1), num(3, 0.5));
+    } else if (cmd == "headshot" && comp.present()) {  // headshot [damage]: a bullet into the dog's head
+        Ped dog = comp.ped();
+        int bone = ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME(dog, "skel_head");
+        Vector3 h = bone >= 0 ? ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE(dog, bone) : add(pos(dog), Vector3(0, 0, 0.4f));
+        Vector3 f = ENTITY::GET_ENTITY_FORWARD_VECTOR(dog);
+        MISC::SHOOT_SINGLE_BULLET_BETWEEN_COORDS(h.x + f.x * 1.2f, h.y + f.y * 1.2f, h.z + 0.2f, h.x, h.y, h.z, int(num(1, 300)), true,
+                                                 MISC::GET_HASH_KEY("WEAPON_RIFLE_SPRINGFIELD"), 0, true, false, -1.0f, true);
+        FD_INFO("test: a bullet into the head (bone %d) for %d", bone, int(num(1, 300)));
     } else if (cmd == "doghp") {  // doghp <seconds>
         g_hpUntil = now() + int(num(1, 60) * 1000);
     } else if (cmd == "gun" && comp.present()) {

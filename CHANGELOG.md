@@ -3,6 +3,7 @@
 ## 0.1.8
 - While Arthur rides, the dog runs at the horse's side without stopping. It used to catch up, stand still at the horse and
   fall 13-18 m back at a trot before it sprinted again.
+- A whistle or Stay no longer disturbs a dog lying wounded (from afar a whistle could bring it over still wounded).
 
 ## 0.1.7
 - A dog killed outright (a headshot, an explosion, several men at once) goes down wounded first, like after any other hit:

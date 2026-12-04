@@ -405,6 +405,7 @@ void Companion::follow() {
 }
 
 void Companion::stay() {
+    if (DogRecord* d = record(); d && d->woundedUntil > 0) return;  // lies wounded: it stays anyway, and its tasks are the writhe
     stay_ = true;
     // out of Arthur's group while it stays: a group member walks back to the leader whatever its task (16.11: sat
     // 10 m away, was next to Arthur 15 s later); follow() puts it back
@@ -476,6 +477,10 @@ void Companion::whistle() {
     float range = whistleRange();
     float dd = dist(ped_, player());
     blipWhistle(dd <= range);
+    if (d->woundedUntil > 0) {  // it cannot come: no orders, and from afar no arrival out of view either
+        FD_INFO("whistle: the dog lies wounded %.0f m away", dd);
+        return;
+    }
     if (dd > range) {
         if (!onMission() && arriveOutOfView()) FD_INFO("whistle from beyond the range: the dog comes like the horse does");
         else helpText(ctx().f("help.out_of_range", {{"name", d->name}}, d->female));
