@@ -6,7 +6,8 @@ better, and has a character of its own. Every system below can be switched off i
 ## The dog at your side
 - Joins you after the game loads and arrives out of view, like your horse; comes back on its own when left behind, after
   fast travel, trains or cutscenes.
-- Keeps up with your horse: sprints after you from 8 m behind, 1.5× faster; comes after you out of view when stuck
+- Keeps up with your horse: runs at its side without stopping (0.1.8; ✅ in game 03.12: 3–7 m behind a trot, catches up
+  at a gallop), sprints after you from 8 m behind, 1.5× faster; comes after you out of view when stuck
   60 m back (0.1.2; gallop test 22.11: mostly 2–15 m behind, up to ~50 m after a snag on a climb).
 - Whistle to call it; its hearing range grows with your bond.
 - Focus the dog for its prompts: Stay, Follow, Praise, Send home, «Leave it» (stops everything it does on its own) —
@@ -45,8 +46,10 @@ better, and has a character of its own. Every system below can be switched off i
 ## Life and death
 - Health 800 / 960 / 1120 by bond (doubled in 0.1.2: one shot used to put it down), times the dog's own Strength:
   ×0.7 / 0.85 / 1 / 1.15 / 1.3 for Strength 1-5 (a Shiba 816 at bond 2, a Husky 1248); a quarter less when Ailing.
-- A badly hurt dog goes down and waits 5, 15 or 30 minutes (by bond) for a Dog Reviver or a Horse Reviver; revived dogs
-  limp until treated with horse medicine or a tonic.
+- A badly hurt dog goes down and waits 5, 15 or 30 minutes (by bond) for a Dog Reviver or a Horse Reviver; a revived dog
+  gets up with half its health and stays up (0.1.6), and limps until treated. Heal shows for any dog below 70 % health
+  and comes before Feed; it takes horse medicine (an opened bottle first), Arthur's Health Cure or a horse stimulant
+  (0.1.6). A whistle or Stay leaves a dog lying wounded alone (0.1.8).
 - Not saved in time, it is nursed back in camp for a day and returns one grade lower instead of dying; an Ailing dog
   that falls dies for good. A hit that kills outright puts it down wounded too (0.1.7; optional protection from explosions and headshots in the ini).
 - Whoever was fighting a downed dog turns on Arthur instead of finishing it.
