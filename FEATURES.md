@@ -153,7 +153,8 @@ better, and has a character of its own. Every system below can be switched off i
 - English and Russian, picked from the game's language; other languages via text files.
 - Script events (`FRONTIER_DOG_*`) for other mods.
 - FrontierDog.log says, every time the dog goes for someone, who it was, what they were doing and what sent the dog
-  (a rule of the mod or the game itself); the logs of the last 5 game runs are kept (0.1.9, not checked in game yet).
+  (a rule of the mod or the game itself); the logs of the last 5 game runs are kept (0.1.9; ✅ 11.12 in game: defending
+  and the bite it made, a fight no rule started, the 5 logs; «Sic 'em» record not seen - the test pad did not lock on).
 
 ## Planned
 - Real Shiba coats (red, sesame, black and tan) as own textures — own texture dictionaries work in game now.
