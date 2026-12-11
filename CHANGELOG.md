@@ -6,6 +6,10 @@
   reproduced 11.12: 4 dogs instead of 3).
 - AutoAttack=0 now also turns off the game's own «help the leader» reaction to threats, and a dog guarding your horse
   only barks at a stranger by it instead of going for him (Nexus 10.12 kolala033).
+- Every time the dog goes for someone, FrontierDog.log says who it was, what they were doing, and what sent the dog:
+  one of the mod's rules or the game itself. Someone the dog actually bit is logged too.
+- The logs of the last 5 game runs are kept: FrontierDog.log is this run, FrontierDog.1.log the one before, up to
+  FrontierDog.4.log (there used to be only FrontierDog.log.old).
 
 ## 0.1.8
 - While Arthur rides, the dog runs at the horse's side without stopping. It used to catch up, stand still at the horse and

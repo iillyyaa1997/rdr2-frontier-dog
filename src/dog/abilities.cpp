@@ -1,5 +1,7 @@
 #include "dog/abilities.h"
 
+#include "dog/bitelog.h"
+
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -210,6 +212,7 @@ static void huntress(Ped dog, DogRecord& d) {
             return;
         }
         TASK::TASK_COMBAT_PED(dog, g_hunt, 0, 16);
+        bitelog::sent(g_hunt, "Huntress (hunting)");
         int jaw = PED::GET_PED_BONE_INDEX(dog, 58559);
         Vector3 jp = jaw >= 0 ? ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE(dog, jaw) : pos(dog);
         if (dist(jp, pos(g_hunt)) < 1.3f) ENTITY::SET_ENTITY_HEALTH(g_hunt, 0, dog);  // catch assist (0.11: prey outran her)
@@ -422,6 +425,7 @@ static void guarding(Ped dog, DogRecord& d) {
             g_guardUntil = t + 15000;
             g_noticed[p] = t;
             TASK::TASK_COMBAT_PED(dog, p, 0, 16);
+            bitelog::sent(p, thief ? "guarding the horse (a man by it)" : "guarding the horse (a predator)");
             FD_INFO("guard: goes for the %s at the horse", thief ? "thief" : "predator");
             return;
         }
@@ -480,6 +484,7 @@ static void predatorsAndGrip(Ped dog, DogRecord& d) {
             g_fearlessUntil = t + (fearless ? 6000 : 4000);
             TASK::TASK_COMBAT_PED(dog, p, 0, 16);
             TASK::TASK_COMBAT_PED(p, dog, 0, 16);  // draws the predator off Arthur
+            bitelog::sent(p, "courage (a predator on Arthur)");
             FD_INFO("courage: the dog draws the predator off Arthur");
             break;
         }
@@ -498,6 +503,7 @@ static void predatorsAndGrip(Ped dog, DogRecord& d) {
             PED::SET_PED_TO_RAGDOLL(target, 2000, 3500, 0, false, false, "");
             g_gripMan = target;
             g_gripUntil = t + 4000;
+            bitelog::sent(target, "Grip (knocks a runner down)");
             FD_INFO("grip: the dog takes the runner down");
         }
     }

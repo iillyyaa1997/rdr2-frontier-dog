@@ -1,4 +1,6 @@
 #include "dog/behaviour.h"
+
+#include "dog/bitelog.h"
 #include "dog/care.h"
 #include "dog/stables.h"
 
@@ -103,6 +105,7 @@ static void updateAttack(Ped dog, DogRecord& d) {
             g_attackUntil = now() + ctx().tune("attack.max_ms", 60000);
             g_attackRetaskAt = now() + 3000;
             TASK::TASK_COMBAT_PED(dog, target, 0, 16);
+            bitelog::sent(target, "Sic 'em (Arthur's command)");
             companion().sayToDog("HORSE_RUN_AWAY_{sex}", 0);
             FD_INFO("command: attack ped %d (model 0x%08X) %.0f m from the dog", target, ENTITY::GET_ENTITY_MODEL(target), dist(target, dog));
         }
@@ -185,6 +188,7 @@ static void updateDefend(Ped dog, DogRecord& d) {
     g_attackUntil = now() + ctx().tune("attack.max_ms", 60000);
     g_attackRetaskAt = now() + 3000;
     TASK::TASK_COMBAT_PED(dog, best, 0, 16);
+    bitelog::sent(best, "defending Arthur (AutoAttack)");
     FD_INFO("defend: goes for the %s fighting Arthur, %.0f m from him", PED::IS_PED_HUMAN(best) ? "man" : "animal", bd);
 }
 
@@ -306,6 +310,7 @@ void tick() {
     DogRecord* d = comp.record();
     if (!d || d->woundedUntil > 0) return;
     Ped dog = comp.ped();
+    bitelog::tick(dog);
     updateCutscene(dog);
     updateAttack(dog, *d);
     updateDefend(dog, *d);
@@ -333,6 +338,7 @@ void onScriptEvent(int index) {
         g_attackUntil = now() + ctx().tune("attack.max_ms", 60000);
         g_attackRetaskAt = now() + 3000;
         TASK::TASK_COMBAT_PED(companion().ped(), target, 0, 16);
+        bitelog::sent(target, "another mod (FRONTIER_DOG_ATTACK)");
     }
 }
 
