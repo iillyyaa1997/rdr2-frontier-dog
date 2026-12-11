@@ -18,6 +18,7 @@
 #include "dog/carry.h"
 #include "dog/companion.h"
 #include "dog/delivery.h"
+#include "dog/home.h"
 #include "dog/hunting.h"
 #include "dog/strays.h"
 #include "game/game.h"
@@ -44,6 +45,7 @@ static int g_fontsUntil = 0, g_fontsMode = 0;  // see ui::talkFontSurvey
 static std::vector<std::pair<std::string, std::string>> g_sprites;
 // camera checks (Nexus 27.11 StupidWorm: «companion camera zoom out ... the fov gets all screwed whenever my dog is near me»)
 static int g_camUntil = 0, g_camNext = 0, g_camEvery = 250;  // see camLog
+static int g_fightUntil = 0;  // see fightLog
 static int g_orbitUntil = 0;                                 // 'orbit': SET_THIRD_PERSON_CAM_ORBIT_DISTANCE_LIMITS_THIS_UPDATE
 static float g_orbitMin = 0, g_orbitMax = 0;
 static int g_camParamsUntil = 0;                             // 'camparams': _SET_GAMEPLAY_CAM_PARAMS_THIS_UPDATE
@@ -229,6 +231,26 @@ static void run(const std::vector<std::string>& a) {
     if (cmd == "talk" && a.size() >= 2) {  // talk open|up|down|accept|back|<digit>|close
         stables::testTalk(a[1]);
         FD_INFO("test: talk %s (open %d)", a[1].c_str(), int(stables::talking()));
+    } else if (cmd == "ini" && a.size() >= 3) {  // ini <FrontierDog.ini key> <value>: live, not saved (his file untouched)
+        c.ini.set(a[1], a[2]);
+        FD_INFO("test: ini %s = %s", a[1].c_str(), a[2].c_str());
+    } else if (cmd == "fightlog") {  // fightlog <seconds>: whom the dog fights, twice a second, while it changes
+        g_fightUntil = now() + int(num(1, 20) * 1000);
+    } else if (cmd == "dogsnear") {
+        // dogsnear [metres]: every dog around Arthur - companion, home dog (FD_shop), mission entity, scenario (clones)
+        float r = float(num(1, 60));
+        int peds[256];
+        int n = worldGetAllPeds(peds, 256), count = 0;
+        for (int i = 0; i < n; ++i) {
+            Ped q = peds[i];
+            if (!exists(q) || !c.breeds.byAnimalType(ENTITY::_GET_PED_ANIMAL_TYPE(q)) || dist(q, pl) > r) continue;
+            ++count;
+            FD_INFO("test: dog %d model 0x%08X %.1f m: companion %d, FD_shop %d, mission %d, alive %d, scenario %d, group member %d",
+                    q, ENTITY::GET_ENTITY_MODEL(q), dist(q, pl), int(q == comp.ped()), DECORATOR::DECOR_GET_INT(q, "FD_shop"),
+                    int(ENTITY::IS_ENTITY_A_MISSION_ENTITY(q)), int(alive(q)), int(PED::IS_PED_USING_ANY_SCENARIO(q)),
+                    int(PED::IS_PED_GROUP_MEMBER(q, PED::GET_PED_GROUP_INDEX(pl), false)));
+        }
+        FD_INFO("test: dogsnear %d within %.0f m, in camp %d", count, r, int(home::inCamp()));
     } else if (cmd == "tune" && a.size() >= 3) {  // tune <Companion.dat key> <value>: live, not saved
         c.tuning.set(a[1], a[2]);
         FD_INFO("test: tune %s = %s", a[1].c_str(), a[2].c_str());
@@ -1257,6 +1279,22 @@ void tick() {
     if (now() < g_watchUntil) watchHud();
     if (now() < g_orbitUntil) CAMERA::SET_THIRD_PERSON_CAM_ORBIT_DISTANCE_LIMITS_THIS_UPDATE(g_orbitMin, g_orbitMax);
     if (now() < g_camParamsUntil) CAMERA::_SET_GAMEPLAY_CAM_PARAMS_THIS_UPDATE(g_cpSpeed, false, 0.0f, true, g_cpDist);
+    if (now() < g_fightUntil && companion().present()) {
+        static int nextAt = 0;
+        static std::string last;
+        if (now() >= nextAt) {
+            nextAt = now() + 500;
+            Ped d = companion().ped();
+            std::string s = "in combat " + std::to_string(int(PED::IS_PED_IN_COMBAT(d, 0)));
+            for (Ped f : g_spawned)
+                if (exists(f))
+                    s += ", foe " + std::to_string(f) + ": dog fights it " + std::to_string(int(PED::IS_PED_IN_COMBAT(d, f))) +
+                         ", it fights Arthur " + std::to_string(int(PED::IS_PED_IN_COMBAT(f, player()))) + ", " +
+                         std::to_string(int(dist(d, f))) + " m";
+            s += ", flag154 " + std::to_string(int(PED::GET_PED_CONFIG_FLAG(d, 154, true)));
+            if (s != last) { FD_INFO("test: fight %s", s.c_str()); last = s; }
+        }
+    }
     if (now() < g_camUntil && now() >= g_camNext) {
         g_camNext = now() + g_camEvery;
         camLog();

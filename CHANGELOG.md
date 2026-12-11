@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (0.1.9)
+- A dog sent home while you are in camp stays there and lies down as one of the home dogs. It used to run off, and the
+  camp put down a second copy of it beside the first (Nexus 05.12 terpyrips: «my dog keeps getting cloned at camp»;
+  reproduced 11.12: 4 dogs instead of 3).
+- AutoAttack=0 now also turns off the game's own «help the leader» reaction to threats, and a dog guarding your horse
+  only barks at a stranger by it instead of going for him (Nexus 10.12 kolala033).
+
 ## 0.1.8
 - While Arthur rides, the dog runs at the horse's side without stopping. It used to catch up, stand still at the horse and
   fall 13-18 m back at a trot before it sprinted again.

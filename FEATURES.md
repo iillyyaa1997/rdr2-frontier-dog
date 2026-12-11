@@ -75,7 +75,8 @@ better, and has a character of its own. Every system below can be switched off i
   showing on new targets however many you aimed at before (0.1.5; ✅ window 27.11 with emulated aiming: 13 of 13).
 - Stands up for you on its own (0.1.2): goes for the nearest man or animal fighting you within 30 m; never lawmen,
   never the gang; a timid dog (Courage 1-2, not Fearless) only barks at them, the Shiba goes in from Courage 2. Not on missions, in camp, when told to
-  stay or «Leave it». AutoAttack=0 in the ini turns it off.
+  stay or «Leave it». AutoAttack=0 in the ini turns it off, and with it the game's own «help the leader» reaction to
+  threats; a dog guarding the horse then only barks at a stranger by it (0.1.9).
 - Guards your horse (Guard 1–3), Grip knocks fleeing men down, Fearless stands up to bears, growls at lawmen while
   you are wanted, Horse herder stops a bolting horse.
 - «Track» bounty targets sent by Bounties Expansion and Contracts.
@@ -90,6 +91,7 @@ better, and has a character of its own. Every system below can be switched off i
 ## Home in camp
 - Up to four dogs: one with Arthur, three at home in the gang camp, where you see them lying, sitting and sleeping.
 - Take one along for free or let one go for good; at home dogs are fed and rested and their bond grows slowly.
+- Sent home while you are in camp, the dog lies down right there as one of the home dogs, never a second copy (0.1.9).
 
 ## Collars
 - None (0.1.2, his call 24.11: «так себе»). The one collar the game draws as a part of its own (the bloodhound's

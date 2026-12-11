@@ -138,12 +138,31 @@ static void setupHomeDog(int idx, Ped p) {
     FD_INFO("home dog %s in camp", d.name.c_str());
 }
 
+static int freeIndex() {
+    for (int i = 0; i < 3; ++i)
+        if (g_dogs[i].slot < 0 || (!exists(g_dogs[i].ped) && !g_dogs[i].spawning)) return i;
+    return -1;
+}
+
+bool canReceive() { return g_inCamp && freeIndex() >= 0; }
+
+void receive(int slot, Ped ped) {
+    int idx = freeIndex();
+    if (idx < 0 || !exists(ped)) { deletePed(ped); return; }
+    HomeDog& h = g_dogs[idx];
+    clearDog(h);
+    h.slot = slot;
+    TASK::CLEAR_PED_TASKS(ped, true, true);
+    setupHomeDog(idx, ped);
+    FD_INFO("home: the companion stays in camp as a home dog (no second copy)");
+}
+
 // queues the dogs at home; they appear over the next frames (stepHomeDogs)
 static void spawnHomeDogs() {
     auto& c = ctx();
     int k = 0;
     for (int s = 0; s < DogStore::kSlots && k < 3; ++s) {
-        if (!c.store.used(s) || c.store.at(s).where != Where::Home) continue;
+        if (!c.store.used(s) || c.store.at(s).where != Where::Home || s == companion().slot()) continue;
         bool shown = false;
         for (auto& h : g_dogs)
             if (h.slot == s && (exists(h.ped) || h.spawning)) shown = true;

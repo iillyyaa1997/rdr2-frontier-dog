@@ -141,7 +141,15 @@ static int g_nextDefend = 0, g_barkAt = 0;
 
 static void updateDefend(Ped dog, DogRecord& d) {
     auto& c = ctx();
-    if (!c.feature("AutoAttack") || now() < g_nextDefend) return;
+    if (now() < g_nextDefend) return;
+    // the game's own «help the leader» (config flag 154, set in Companion::setup) follows the ini too: with
+    // AutoAttack=0 the dog never goes for anyone the game sees as a threat to Arthur
+    bool autoAttack = c.feature("AutoAttack");
+    if (bool(PED::GET_PED_CONFIG_FLAG(dog, 154, true)) != autoAttack) {
+        PED::SET_PED_CONFIG_FLAG(dog, 154, autoAttack);
+        FD_INFO("defend: the game's threat response %s (AutoAttack=%d)", autoAttack ? "on" : "off", int(autoAttack));
+    }
+    if (!autoAttack) { g_nextDefend = now() + 2000; return; }
     g_nextDefend = now() + 1000;
     if (g_attackTarget && alive(g_attackTarget)) return;  // already on someone (sent, or defending)
     if (!autonomyAllowed() || companion().staying() || hunting::busy() || abilities::busy()) return;

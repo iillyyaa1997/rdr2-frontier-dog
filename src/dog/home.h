@@ -12,4 +12,6 @@ void tick();
 bool inCamp();
 bool campKnown(Vector3& at);
 bool homeCard(Ped ped, DogRecord& out);  // a dog at home in camp: its record (the inspect card)
+bool canReceive();                       // a free place for one more home dog in camp
+void receive(int slot, Ped ped);         // the companion sent home in camp: this ped becomes that home dog
 }

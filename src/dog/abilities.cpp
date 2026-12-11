@@ -414,7 +414,10 @@ static void guarding(Ped dog, DogRecord& d) {
         if (human && (PED::GET_PED_RELATIONSHIP_GROUP_HASH(p) == MISC::GET_HASH_KEY("REL_COP") ||
                       PED::GET_PED_RELATIONSHIP_GROUP_HASH(p) == MISC::GET_HASH_KEY("REL_GANG_DUTCHS"))) continue;
         bool thief = human && (dh < 2.0f || PED::GET_MOUNT(p) == horse);
-        if (lvl >= 2 && ((thief && !recently(p, 30000)) || (predator && dh < 25.0f))) {
+        // AutoAttack=0: it never goes for a man on its own, a «thief» only gets barked at (Nexus 10.12 kolala033: a man
+        // by the stable in Valentine bitten with auto attack off)
+        bool bite = thief ? ctx().feature("AutoAttack") : true;
+        if (lvl >= 2 && bite && ((thief && !recently(p, 30000)) || (predator && dh < 25.0f))) {
             g_guardFoe = p;
             g_guardUntil = t + 15000;
             g_noticed[p] = t;

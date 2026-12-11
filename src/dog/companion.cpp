@@ -8,6 +8,7 @@
 #include "core/strutil.h"
 #include "dog/behaviour.h"
 #include "dog/care.h"
+#include "dog/home.h"
 #include "dog/hunting.h"
 #include "dog/strays.h"
 #include "game/game.h"
@@ -151,7 +152,10 @@ void Companion::setup(Ped dog) {
     PED::SET_PED_CAN_BE_TARGETTED_BY_PLAYER(dog, PLAYER::PLAYER_ID(), false);
     PED::SET_PED_RELATIONSHIP_GROUP_HASH(dog, PED::GET_PED_RELATIONSHIP_GROUP_HASH(pl));
     DECORATOR::DECOR_SET_INT(dog, kDecor, 1);
-    PED::SET_PED_CONFIG_FLAG(dog, 154, true);             // follow the leader's threat response
+    // follow the leader's threat response: the game itself sends a group member at whoever threatens Arthur. With
+    // AutoAttack=0 that is off too (Nexus 10.12 kolala033: «attacks someone even when I have enabled no auto attack»);
+    // behaviour.cpp keeps it in step with the ini
+    PED::SET_PED_CONFIG_FLAG(dog, 154, ctx().feature("AutoAttack"));
     FLOCK::SET_ANIMAL_TUNING_BOOL_PARAM(dog, 44, false);  // no flee decision while alerted
     FLOCK::SET_ANIMAL_TUNING_BOOL_PARAM(dog, 32, true);   // never retreats from melee
     for (int p : {74, 80, 115, 117, 119}) FLOCK::SET_ANIMAL_TUNING_FLOAT_PARAM(dog, p, 1.0f);  // fights instead of fleeing
@@ -182,14 +186,16 @@ void Companion::setup(Ped dog) {
     lastPosAt_ = now();
 }
 
-void Companion::releasePed(bool runOff) {
+void Companion::releasePed(bool runOff, bool keepPed) {
     if (MAP::DOES_BLIP_EXIST(blip_)) MAP::REMOVE_BLIP(&blip_);
     blip_ = 0;
     for (auto* p : {&stayPrompt_, &praisePrompt_, &homePrompt_, &revivePrompt_}) p->show(false);
     if (exists(ped_)) {
         DECORATOR::DECOR_SET_INT(ped_, kDecor, 0);
         PED::REMOVE_PED_FROM_GROUP(ped_);
-        if (runOff && alive(ped_)) {
+        if (keepPed) {
+            // handed over (a home dog in camp): the ped stays as it is
+        } else if (runOff && alive(ped_)) {
             // it trots away and is removed once out of sight (Companion::tick keeps no handle; the game cleans it up)
             TASK::CLEAR_PED_TASKS(ped_, true, true);
             TASK::TASK_WANDER_STANDARD(ped_, 10.0f, 10);
@@ -209,7 +215,15 @@ void Companion::sendHome(bool runOff) {
     d->where = Where::Home;
     if (alive(ped_)) d->healthFrac = double(ENTITY::GET_ENTITY_HEALTH(ped_)) / std::max(1, ENTITY::GET_ENTITY_MAX_HEALTH(ped_, false));
     save();
-    releasePed(runOff);
+    // in camp the camp shows its home dogs itself: a dog that ran off there was a second copy of the one the camp put
+    // down (Nexus 05.12 terpyrips: «my dog keeps getting cloned at camp»). It stays where it is as a home dog instead.
+    Ped keep = ped_;
+    if (home::inCamp() && alive(keep) && !d->woundedUntil && ctx().tune("camp.home_handover", 1) && home::canReceive()) {
+        releasePed(false, true);
+        home::receive(slot_, keep);
+    } else {
+        releasePed(runOff);
+    }
     slot_ = -1;
 }
 

@@ -46,7 +46,7 @@ public:
 private:
     void spawn(bool outOfView, const Vector3* at = nullptr);
     void setup(Ped dog);
-    void releasePed(bool runOff);
+    void releasePed(bool runOff, bool keepPed = false);  // keepPed: handed over to another module, not removed
     void updatePrompts();
     void updateFollow();
     void updateBond();
