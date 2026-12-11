@@ -234,6 +234,11 @@ static void run(const std::vector<std::string>& a) {
     } else if (cmd == "ini" && a.size() >= 3) {  // ini <FrontierDog.ini key> <value>: live, not saved (his file untouched)
         c.ini.set(a[1], a[2]);
         FD_INFO("test: ini %s = %s", a[1].c_str(), a[2].c_str());
+    } else if (cmd == "rawfight" && comp.present() && !g_spawned.empty()) {
+        // rawfight: the dog fights the last spawned ped with no rule of the mod behind it - stands for a fight the game
+        // starts on its own (the bite log must call it «the game itself»)
+        TASK::TASK_COMBAT_PED(comp.ped(), g_spawned.back(), 0, 16);
+        FD_INFO("test: rawfight on %d", g_spawned.back());
     } else if (cmd == "fightlog") {  // fightlog <seconds>: whom the dog fights, twice a second, while it changes
         g_fightUntil = now() + int(num(1, 20) * 1000);
     } else if (cmd == "dogsnear") {
