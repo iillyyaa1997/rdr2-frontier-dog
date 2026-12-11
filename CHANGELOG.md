@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.1.9)
+## 0.1.9
 - A dog sent home while you are in camp stays there and lies down as one of the home dogs. It used to run off, and the
   camp put down a second copy of it beside the first (Nexus 05.12 terpyrips: «my dog keeps getting cloned at camp»;
   reproduced 11.12: 4 dogs instead of 3).
