@@ -60,6 +60,8 @@ void sent(Ped target, const char* rule) {
     if (!again) FD_INFO("bite: %s sends the dog at %s. %s", rule, who(target).c_str(), arthur().c_str());
 }
 
+bool sentByMod(Ped target) { return g_sentBy.count(target) > 0; }
+
 void tick(Ped dog) {
     int t = now();
     if (t < g_next) return;

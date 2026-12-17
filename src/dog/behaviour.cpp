@@ -304,6 +304,35 @@ static void updateCutscene(Ped dog) {
     }
 }
 
+// AutoAttack=0 (his pick 17.12, «1»): a fight with a person that no rule of the mod started is called off at once,
+// the dog runs back to Arthur (or goes back to staying). The game sends it at anyone who fires a gun near Arthur, flag 154
+// off or not (Nexus 12.12 kolala033: a man shot his horse after a race; reproduced 17.12 - three shots into the air
+// 8 m away, the dog went for the shooter within a second and bit him 3 s later). Sic 'em and the mod's other rules
+// are untouched: they are in bitelog's «sent by» list.
+static int g_nextCallOff = 0;
+
+static void updateCallOff(Ped dog) {
+    if (now() < g_nextCallOff) return;
+    g_nextCallOff = now() + 250;
+    if (ctx().feature("AutoAttack") || !PED::IS_PED_IN_COMBAT(dog, 0)) return;
+    int peds[128];
+    int n = worldGetAllPeds(peds, 128);
+    for (int i = 0; i < n; ++i) {
+        Ped p = peds[i];
+        if (p == dog || p == player() || !exists(p) || !PED::IS_PED_HUMAN(p)) continue;
+        if (!PED::IS_PED_IN_COMBAT(dog, p) || bitelog::sentByMod(p)) continue;
+        FD_INFO("defend: called the dog off %s - the game itself sent it (AutoAttack=0)", bitelog::who(p).c_str());
+        if (companion().staying()) {
+            companion().stay();
+        } else {
+            // follow() only clears its tasks: with Arthur standing still it stayed by the shooter, 14 m off (17.12)
+            companion().follow();
+            TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(dog, player(), 0, 0, 0, 3.0f, 100000, 5.0f, false, false, false, false, false, false);
+        }
+        return;
+    }
+}
+
 void tick() {
     auto& comp = companion();
     if (!comp.present()) return;
@@ -314,6 +343,7 @@ void tick() {
     updateCutscene(dog);
     updateAttack(dog, *d);
     updateDefend(dog, *d);
+    updateCallOff(dog);
     updateTrack(dog);
     updateFeed(dog, *d);
     updatePredators(dog, *d);
@@ -344,6 +374,15 @@ void onScriptEvent(int index) {
 
 #ifdef FD_TEST
 game::UiPrompt& attackPromptForTest() { return g_attack; }
+// the dog sent the way Sic 'em and FRONTIER_DOG_ATTACK send it: target remembered, combat task, «sent by» in bitelog
+void attackForTest(Ped target) {
+    if (!companion().present() || !alive(target)) return;
+    g_attackTarget = target;
+    g_attackUntil = now() + ctx().tune("attack.max_ms", 60000);
+    g_attackRetaskAt = now() + 3000;
+    TASK::TASK_COMBAT_PED(companion().ped(), target, 0, 16);
+    bitelog::sent(target, "a test command (as Sic 'em)");
+}
 #endif
 
 }  // namespace fd::behaviour

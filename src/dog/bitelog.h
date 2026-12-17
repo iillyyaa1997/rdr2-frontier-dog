@@ -8,6 +8,7 @@
 
 namespace fd::bitelog {
 void sent(Ped target, const char* rule);  // the mod sent the dog at the target (call where the combat task is given)
+bool sentByMod(Ped target);               // one of the mod's rules sent the dog at the target
 void tick(Ped dog);                       // fights the game started on its own, and people the dog actually bit
 std::string who(Ped p);                   // a one-line description of a ped for the log
 }

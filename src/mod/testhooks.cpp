@@ -239,6 +239,10 @@ static void run(const std::vector<std::string>& a) {
         // starts on its own (the bite log must call it «the game itself»)
         TASK::TASK_COMBAT_PED(comp.ped(), g_spawned.back(), 0, 16);
         FD_INFO("test: rawfight on %d", g_spawned.back());
+    } else if (cmd == "modattack" && !g_spawned.empty()) {
+        // modattack: the dog is sent at the last spawned ped the way Sic 'em sends it (AutoAttack=0 must leave it alone)
+        behaviour::attackForTest(g_spawned.back());
+        FD_INFO("test: modattack on %d", g_spawned.back());
     } else if (cmd == "fightlog") {  // fightlog <seconds>: whom the dog fights, twice a second, while it changes
         g_fightUntil = now() + int(num(1, 20) * 1000);
     } else if (cmd == "dogsnear") {
@@ -453,6 +457,53 @@ static void run(const std::vector<std::string>& a) {
         // walker [metres]: a stranger walking past (shy of strangers, guard L1)
         Ped s = spawnPed("a_m_m_rancher_01", add(p, scale(fwd, float(num(1, 8)))), 0);
         if (s) { g_spawned.push_back(s); TASK::TASK_GO_TO_ENTITY(s, pl, -1, 1.0f, 1.0f, 0, 0); }
+    } else if (cmd == "shooter") {
+        // shooter [horse|fight|air] [metres]: a man who never fights Arthur fires a revolver near him (Nexus 12.12
+        // kolala033: after a race a man shot his own horse and the dog went for him with AutoAttack=0, «the game itself»
+        // in the bite log). horse: three shots of his into a horse beside him (it dies), fight: he fights that horse
+        // (a group that hates the horse's), air: three shots of his into the air. A neutral man given only a combat or
+        // shoot task never fired (17.12), so the shots are bullets owned by him
+        std::string what = a.size() > 1 ? a[1] : "horse";
+        Vector3 at = add(p, scale(fwd, float(num(2, 10))));
+        Ped s = spawnPed("a_m_m_rancher_01", at, 0);
+        Ped t = 0;
+        Hash rev = MISC::GET_HASH_KEY("WEAPON_REVOLVER_CATTLEMAN");
+        if (s) {
+            g_spawned.push_back(s);
+            WEAPON::GIVE_WEAPON_TO_PED(s, rev, 60, true, false, 0, false, 0.5f, 1.0f, MISC::GET_HASH_KEY("ADD_REASON_DEFAULT"),
+                                       true, 0.0f, false);
+            WEAPON::SET_CURRENT_PED_WEAPON(s, rev, true, 0, false, false);
+            if (what != "air") {
+                t = spawnPed("A_C_Horse_Morgan_Bay", add(at, scale(fwd, 3.0f)), 0);
+                if (t) g_spawned.push_back(t);
+            }
+            if (what == "fight" && t) {
+                static Hash gs = 0, gt = 0;
+                if (!gs) {
+                    PED::ADD_RELATIONSHIP_GROUP("FD_TEST_SHOOTER", &gs);
+                    PED::ADD_RELATIONSHIP_GROUP("FD_TEST_PREY", &gt);
+                    PED::SET_RELATIONSHIP_BETWEEN_GROUPS(5, gs, gt);
+                }
+                PED::SET_PED_RELATIONSHIP_GROUP_HASH(s, gs);
+                PED::SET_PED_RELATIONSHIP_GROUP_HASH(t, gt);
+                TASK::TASK_COMBAT_PED(s, t, 0, 16);
+            } else {
+                scriptWait(1200);
+                for (int i = 0; i < 3 && exists(s); ++i) {
+                    Vector3 from = pos(s), to;
+                    if (t) { to = pos(t); to.z += 0.6f; } else { to = add(from, scale(fwd, 4.0f)); to.z += 25.0f; }
+                    Vector3 dir = scale(add(to, scale(from, -1.0f)), 1.0f / std::max(0.1f, dist(to, from)));
+                    from = add(from, scale(dir, 0.8f));
+                    from.z += 1.3f;
+                    MISC::SHOOT_SINGLE_BULLET_BETWEEN_COORDS(from.x, from.y, from.z, to.x, to.y, to.z, t ? 400 : 0, true, rev, s, true,
+                                                            false, -1.0f, true);
+                    FD_INFO("test: shooter shot %d, target dead %d", i + 1, t ? int(ENTITY::IS_ENTITY_DEAD(t)) : -1);
+                    scriptWait(700);
+                }
+            }
+        }
+        FD_INFO("test: shooter %s -> man %d (relationship to Arthur %d), target %d, %.1f m from Arthur", what.c_str(), s,
+                s ? PED::GET_RELATIONSHIP_BETWEEN_PEDS(s, pl) : -1, t, s ? dist(s, pl) : -1.0f);
     } else if (cmd == "pace") {  // pace <seconds>
         g_paceUntil = now() + int(num(1, 60) * 1000);
     } else if (cmd == "boom" && comp.present()) {  // boom [type] [scale] [metres]: an explosion by the dog
@@ -1295,8 +1346,13 @@ void tick() {
                 if (exists(f))
                     s += ", foe " + std::to_string(f) + ": dog fights it " + std::to_string(int(PED::IS_PED_IN_COMBAT(d, f))) +
                          ", it fights Arthur " + std::to_string(int(PED::IS_PED_IN_COMBAT(f, player()))) + ", " +
-                         std::to_string(int(dist(d, f))) + " m";
-            s += ", flag154 " + std::to_string(int(PED::GET_PED_CONFIG_FLAG(d, 154, true)));
+                         std::to_string(int(dist(d, f))) + " m, dead " + std::to_string(int(ENTITY::IS_ENTITY_DEAD(f))) +
+                         (PED::IS_PED_HUMAN(f) ? ", armed " + std::to_string(int(WEAPON::IS_PED_ARMED(f, 6))) +
+                                                     ", shooting " + std::to_string(int(PED::IS_PED_SHOOTING(f))) +
+                                                     ", in combat " + std::to_string(int(PED::IS_PED_IN_COMBAT(f, 0)))
+                                               : std::string());
+            s += ", dog " + std::to_string(int(dist(d, player()))) + " m from Arthur, fleeing " +
+                 std::to_string(int(PED::IS_PED_FLEEING(d))) + ", flag154 " + std::to_string(int(PED::GET_PED_CONFIG_FLAG(d, 154, true)));
             if (s != last) { FD_INFO("test: fight %s", s.c_str()); last = s; }
         }
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+- AutoAttack=0: a fight with a person that the game itself starts is called off at once. The dog runs back to you, or
+  sits down again if you told it to stay. «Get him!» still works (Nexus 12.12 kolala033).
+
 ## 0.1.9
 - A dog sent home while you are in camp stays there and lies down as one of the home dogs. It used to run off, and the
   camp put down a second copy of it beside the first (Nexus 05.12 terpyrips: «my dog keeps getting cloned at camp»;

@@ -17,5 +17,6 @@ bool trackOffered();             // the track prompt takes the send-home button 
 #include "game/prompt.h"
 namespace fd::behaviour {
 game::UiPrompt& attackPromptForTest();
+void attackForTest(Ped target);
 }
 #endif

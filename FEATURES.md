@@ -76,7 +76,10 @@ better, and has a character of its own. Every system below can be switched off i
 - Stands up for you on its own (0.1.2): goes for the nearest man or animal fighting you within 30 m; never lawmen,
   never the gang; a timid dog (Courage 1-2, not Fearless) only barks at them, the Shiba goes in from Courage 2. Not on missions, in camp, when told to
   stay or «Leave it». AutoAttack=0 in the ini turns it off, and with it the game's own «help the leader» reaction to
-  threats; a dog guarding the horse then only barks at a stranger by it (0.1.9).
+  threats; a dog guarding the horse then only barks at a stranger by it (0.1.9). With AutoAttack=0 a fight with a person
+  the game itself starts is called off at once, the dog runs back (or sits again if told to stay) (0.1.10; ✅ 17-18.12 in
+  game: a stranger's shots 6-8 m from Arthur, into the air or at a horse - called off within a second, no bite, the dog 3-4 m
+  from Arthur; sent the way «Get him!» sends it - kept, bit; AutoAttack=1 - unchanged; a staying dog sat again).
 - Guards your horse (Guard 1–3), Grip knocks fleeing men down, Fearless stands up to bears, growls at lawmen while
   you are wanted, Horse herder stops a bolting horse.
 - «Track» bounty targets sent by Bounties Expansion and Contracts.
