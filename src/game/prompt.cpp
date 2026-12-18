@@ -1,6 +1,7 @@
 #include "game/prompt.h"
 
 #include "game/game.h"
+#include "mod/context.h"
 
 #include <algorithm>
 #include <map>
@@ -84,6 +85,7 @@ void UiPrompt::setText(const std::string& text) {
 
 void UiPrompt::setTarget(Entity target) {
     if (!handle_) return;
+    FD_WD("prompt: group id for target");
     int group = target ? HUD::_UI_PROMPT_GET_GROUP_ID_FOR_TARGET_ENTITY(target) : 0;
     target_ = target;
     setGroup(group);
@@ -93,6 +95,7 @@ void UiPrompt::setGroup(int group, int tab) {
     if (!handle_ || (group == group_ && tab == tab_)) return;
     if (group_ != 0 && group != group_) {
         if (s_regroup == 1) {
+            FD_WD("prompt: remove group");
             HUD::_UI_PROMPT_REMOVE_GROUP(handle_, group_);
         } else if (s_regroup == 2) {
             bool want = want_, wantEnabled = wantEnabled_;
@@ -104,6 +107,7 @@ void UiPrompt::setGroup(int group, int tab) {
     }
     group_ = group;
     tab_ = tab;
+    FD_WD("prompt: set group");
     HUD::_UI_PROMPT_SET_GROUP(handle_, group, tab);
 }
 

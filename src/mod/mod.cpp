@@ -1,5 +1,7 @@
 // Entry point: loads settings and data, waits for the game, then runs every module once per frame.
 #include <algorithm>
+#include <cstdio>
+#include <cstring>
 #include <string>
 
 #include "core/fs.h"
@@ -28,6 +30,57 @@ static HMODULE g_module = nullptr;
 // watchdog: which module the script is in and since when (a plain thread, no natives; 16.11 the script stopped silently)
 static volatile const char* g_module_name = "start";
 static volatile ULONGLONG g_module_at = 0;
+#ifdef FD_TEST
+volatile const char* g_wdDetail = "";
+#endif
+
+#ifdef FD_TEST
+// test build: where the game's main thread stands when a step hangs - its registers and the code addresses found on
+// its stack, as module+offset (the thread is only suspended while its context and 16 KB of stack are copied: no
+// allocation, no locks in between)
+static HANDLE g_mainThread = nullptr;
+static void logMainStack() {
+    if (!g_mainThread) return;
+    static unsigned char stack[16384];
+    CONTEXT cx{};
+    cx.ContextFlags = CONTEXT_FULL;
+    SIZE_T got = 0;
+    if (SuspendThread(g_mainThread) == DWORD(-1)) return;
+    BOOL ok = GetThreadContext(g_mainThread, &cx);
+    if (ok) ReadProcessMemory(GetCurrentProcess(), (LPCVOID)cx.Rsp, stack, sizeof stack, &got);
+    if (ok && got == 0)  // the stack ends sooner: try a smaller copy
+        for (SIZE_T n = sizeof stack / 2; n >= 512 && !got; n /= 2) ReadProcessMemory(GetCurrentProcess(), (LPCVOID)cx.Rsp, stack, n, &got);
+    ResumeThread(g_mainThread);
+    if (!ok) { FD_WARN("watchdog: no context of the main thread"); return; }
+    auto where = [](DWORD64 a, char* out, size_t n) {
+        HMODULE m = nullptr;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)a, &m) || !m)
+            return false;
+        wchar_t path[MAX_PATH];
+        DWORD len = GetModuleFileNameW(m, path, MAX_PATH);
+        const wchar_t* base = path;
+        for (DWORD i = 0; i < len; ++i) if (path[i] == L'\\' || path[i] == L'/') base = path + i + 1;
+        std::snprintf(out, n, "%ls+0x%llx", base, (unsigned long long)(a - (DWORD64)m));
+        return true;
+    };
+    char buf[300];
+    where(cx.Rip, buf, sizeof buf) ? void() : (void)std::snprintf(buf, sizeof buf, "0x%llx", (unsigned long long)cx.Rip);
+    FD_WARN("watchdog: main thread at %s, rsp 0x%llx, %zu stack bytes", buf, (unsigned long long)cx.Rsp, size_t(got));
+    int shown = 0;
+    for (SIZE_T off = 0; off + 8 <= got && shown < 48; off += 8) {
+        DWORD64 v;
+        std::memcpy(&v, stack + off, 8);
+        if (v < 0x10000) continue;
+        MEMORY_BASIC_INFORMATION mi;
+        if (!VirtualQuery((LPCVOID)v, &mi, sizeof mi) || mi.State != MEM_COMMIT ||
+            !(mi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)))
+            continue;
+        if (!where(v, buf, sizeof buf)) std::snprintf(buf, sizeof buf, "0x%llx (no module)", (unsigned long long)v);
+        FD_WARN("watchdog:   [rsp+0x%04zx] %s", size_t(off), buf);
+        ++shown;
+    }
+}
+#endif
 
 static DWORD WINAPI watchdog(LPVOID) {
     const char* reported = nullptr;
@@ -37,8 +90,15 @@ static DWORD WINAPI watchdog(LPVOID) {
         const char* name = (const char*)g_module_name;
         if (at && GetTickCount64() - at > 5000) {
             if (reported != name) {
+#ifdef FD_TEST
+                FD_WARN("watchdog: the script is in module %s [%s] for %llu ms (game paused or stuck)", name, (const char*)g_wdDetail, GetTickCount64() - at);
+#else
                 FD_WARN("watchdog: the script is in module %s for %llu ms (game paused or stuck)", name, GetTickCount64() - at);
+#endif
                 reported = name;
+#ifdef FD_TEST
+                if (std::strcmp(name, "wait") != 0) logMainStack();
+#endif
             }
         } else {
             reported = nullptr;
@@ -116,12 +176,17 @@ static void scriptMain() {
     abilities::start();
     ui::cardStart();
     DECORATOR::DECOR_REGISTER("FD_shop", 3);
+#ifdef FD_TEST
+    g_mainThread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
+    FD_INFO("test: watchdog watches thread %lu (%s)", GetCurrentThreadId(), g_mainThread ? "opened" : "not opened");
+#endif
     int heartbeat = 0;
     if (HANDLE w = CreateThread(nullptr, 0, watchdog, nullptr, 0, nullptr)) CloseHandle(w);
     while (true) {
         // a module that takes long or never returns shows in the log (16.11: the script stopped after a teleport)
         auto step = [](const char* name, auto&& fn) {
             g_module_name = name;
+            FD_WD("");
             g_module_at = GetTickCount64();
             int t0 = game::now();
             fn();

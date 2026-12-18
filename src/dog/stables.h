@@ -17,5 +17,6 @@ Ped trader();                            // the dog trader of the stable Arthur 
 bool talking();                          // the talk with the trader is open (24.11)
 #ifdef FD_TEST
 void testTalk(const std::string& what);  // open / up / down / accept / back / <digit> / close
+Ped saleDogForTest(int i);               // dog for sale i (0 = none)
 #endif
 }

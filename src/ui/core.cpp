@@ -30,6 +30,7 @@ static int g_forceUntil = 0;
 void coreForce(int untilMs) { g_forceUntil = untilMs; }
 
 void coreTick() {
+    FD_WD("core");
     auto& c = ctx();
     if (!c.ini.getBool("ShowCore", true)) return;
     auto& comp = companion();

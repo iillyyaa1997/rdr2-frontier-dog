@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "core/log.h"
 #include "dog/companion.h"
 #include "dog/home.h"
 #include "dog/stables.h"
@@ -223,19 +224,32 @@ void cardInfoControl(const std::string& control) { g_info.create(control, ctx().
 void cardTick() {
     auto& comp = companion();
     Entity focus = 0;
+    FD_WD("card: focus");
     PLAYER::GET_PLAYER_INTERACTION_TARGET_ENTITY(PLAYER::PLAYER_ID(), &focus, false, false);
     // the game's own "Show info" (its control measured 16.11: Q / R1) shows the model's species card - "Siberian Husky"
     // on the Shiba - so for our dogs that control is taken over and opens our card instead (again: closes it)
     static const Hash kShow = MISC::GET_HASH_KEY(ctx().ini.get("InfoControl", "INPUT_INTERACT_LOCKON_TARGET_INFO").c_str());
     DogRecord rec;
+    FD_WD("card: cardFor");
     bool ours = cardFor(focus, rec);
+#ifdef FD_TEST
+    static Entity lastFocus = -1;
+    if (focus != lastFocus) {
+        lastFocus = focus;
+        FD_INFO("test: focus %d model 0x%08X ours %d human %d sale %d", focus, focus ? ENTITY::GET_ENTITY_MODEL(focus) : 0,
+                int(ours), focus ? int(PED::IS_PED_HUMAN(focus)) : 0, focus ? DECORATOR::DECOR_GET_INT(focus, "FD_shop") : 0);
+    }
+#endif
+    FD_WD("card: setTarget");
     if (ours) g_info.setTarget(focus);
+    FD_WD("card: show");
     const char* next = !(g_page && g_ped == focus) ? "prompt.show_info"
                        : g_page == 1                     ? "prompt.next_page"
                        : (g_page == 2 && g_split)        ? "prompt.next_page3"
                                                          : "prompt.hide_info";
     g_info.setText(ctx().t(next));
     g_info.show(ours);
+    FD_WD("card: controls");
     if (ours) {
         PAD::DISABLE_CONTROL_ACTION(0, kShow, false);
         static const Hash kPrompt = MISC::GET_HASH_KEY(ctx().ini.get("InfoPromptControl", "INPUT_INTERACT_LOCKON_STUDY_BINOCULARS").c_str());
@@ -260,6 +274,7 @@ void cardTick() {
     }
     if (g_ped == comp.ped())
         if (DogRecord* d = comp.record()) g_dog = *d;  // live values
+    FD_WD("card: draw");
     draw();
 }
 

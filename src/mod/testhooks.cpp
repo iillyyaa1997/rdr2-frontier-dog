@@ -795,6 +795,17 @@ static void run(const std::vector<std::string>& a) {
         Cam c = CAMERA::CREATE_CAM_WITH_PARAMS("DEFAULT_SCRIPTED_CAMERA", x, y, z, pitch, 0, yaw, float(num(7, 50)), false, 2);
         CAMERA::SET_CAM_ACTIVE(c, true);
         CAMERA::RENDER_SCRIPT_CAMS(true, false, 0, true, true, 0);
+    } else if (cmd == "hang") {  // hang <ms>: the script blocks the game's main thread (watchdog stack test)
+        FD_WD("test: hang");
+        Sleep(DWORD(num(1, 6500)));
+    } else if ((cmd == "facesale" || cmd == "walksale") && a.size() >= 2) {
+        // facesale|walksale <i>: Arthur turns to / walks up to dog for sale i (focus tests at the stable)
+        Ped d = stables::saleDogForTest(int(num(1, 0)));
+        if (!d || !exists(d)) { FD_INFO("test: no dog for sale %d", int(num(1, 0))); return; }
+        if (cmd == "facesale") TASK::TASK_TURN_PED_TO_FACE_ENTITY(pl, d, 2000, 0, 0, 0);
+        else TASK::TASK_GO_TO_ENTITY(pl, d, -1, 1.5f, 1.0f, 0, 0);
+        Vector3 dp = pos(d);
+        FD_INFO("test: %s %d -> ped %d at %.2f %.2f %.2f, %.1f m", cmd.c_str(), int(num(1, 0)), d, dp.x, dp.y, dp.z, dist(d, pl));
     } else if (cmd == "trader") {
         // trader [x y z [heading]]: where the dog trader stands; with coordinates he is moved there (placing him by eye)
         Ped t = stables::trader();

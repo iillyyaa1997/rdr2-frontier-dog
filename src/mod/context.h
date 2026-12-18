@@ -44,4 +44,12 @@ struct Context {
 
 Context& ctx();
 
+// what the script is doing inside a module, printed by the watchdog when a step does not return (test build only)
+extern volatile const char* g_wdDetail;
+#ifdef FD_TEST
+#define FD_WD(s) (::fd::g_wdDetail = (s))
+#else
+#define FD_WD(s) ((void)0)
+#endif
+
 }  // namespace fd

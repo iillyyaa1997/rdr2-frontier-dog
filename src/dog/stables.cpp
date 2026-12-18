@@ -764,6 +764,8 @@ static bool talkTick(const Stable& st) {
 bool talking() { return g_talk; }
 
 #ifdef FD_TEST
+Ped saleDogForTest(int i) { return i >= 0 && i < int(g_sale.size()) ? g_sale[i].ped : 0; }
+
 void testTalk(const std::string& what) {
     if (what == "open") {
         if (g_active >= 0) talkOpen();
