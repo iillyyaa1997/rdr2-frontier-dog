@@ -30,14 +30,11 @@ static HMODULE g_module = nullptr;
 // watchdog: which module the script is in and since when (a plain thread, no natives; 16.11 the script stopped silently)
 static volatile const char* g_module_name = "start";
 static volatile ULONGLONG g_module_at = 0;
-#ifdef FD_TEST
 volatile const char* g_wdDetail = "";
-#endif
 
-#ifdef FD_TEST
-// test build: where the game's main thread stands when a step hangs - its registers and the code addresses found on
-// its stack, as module+offset (the thread is only suspended while its context and 16 KB of stack are copied: no
-// allocation, no locks in between)
+// where the game's main thread stands when a step hangs: the code addresses found on its stack, as module+offset (the
+// thread is only suspended while its context and up to 16 KB of stack are copied: no allocation, no locks in between).
+// Checked in game 18.12 with the test hook «hang»: ntdll -> KERNELBASE Sleep -> FrontierDog.asi
 static HANDLE g_mainThread = nullptr;
 static void logMainStack() {
     if (!g_mainThread) return;
@@ -80,7 +77,6 @@ static void logMainStack() {
         ++shown;
     }
 }
-#endif
 
 static DWORD WINAPI watchdog(LPVOID) {
     const char* reported = nullptr;
@@ -90,15 +86,9 @@ static DWORD WINAPI watchdog(LPVOID) {
         const char* name = (const char*)g_module_name;
         if (at && GetTickCount64() - at > 5000) {
             if (reported != name) {
-#ifdef FD_TEST
                 FD_WARN("watchdog: the script is in module %s [%s] for %llu ms (game paused or stuck)", name, (const char*)g_wdDetail, GetTickCount64() - at);
-#else
-                FD_WARN("watchdog: the script is in module %s for %llu ms (game paused or stuck)", name, GetTickCount64() - at);
-#endif
                 reported = name;
-#ifdef FD_TEST
-                if (std::strcmp(name, "wait") != 0) logMainStack();
-#endif
+                if (std::strcmp(name, "wait") != 0) logMainStack();  // a step that does not return: where the game stands
             }
         } else {
             reported = nullptr;
@@ -176,10 +166,8 @@ static void scriptMain() {
     abilities::start();
     ui::cardStart();
     DECORATOR::DECOR_REGISTER("FD_shop", 3);
-#ifdef FD_TEST
     g_mainThread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
-    FD_INFO("test: watchdog watches thread %lu (%s)", GetCurrentThreadId(), g_mainThread ? "opened" : "not opened");
-#endif
+    if (!g_mainThread) FD_WARN("watchdog: cannot open the game's main thread (%lu), a freeze will not show where it stands", GetLastError());
     int heartbeat = 0;
     if (HANDLE w = CreateThread(nullptr, 0, watchdog, nullptr, 0, nullptr)) CloseHandle(w);
     while (true) {

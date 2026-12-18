@@ -44,12 +44,9 @@ struct Context {
 
 Context& ctx();
 
-// what the script is doing inside a module, printed by the watchdog when a step does not return (test build only)
+// what the script is doing inside a module, printed by the watchdog when a step does not return (0.1.11: a freeze
+// in the step «ui» by the dog trader that did not happen here - Nexus essadonut, 18.12)
 extern volatile const char* g_wdDetail;
-#ifdef FD_TEST
 #define FD_WD(s) (::fd::g_wdDetail = (s))
-#else
-#define FD_WD(s) ((void)0)
-#endif
 
 }  // namespace fd

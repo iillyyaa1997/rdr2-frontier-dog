@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11
+- If the game freezes while the mod is running, FrontierDog.log now says where it stopped: which part of the mod and
+  which game code. Nothing changes in the game itself (to find a freeze by the Saint Denis dog trader, Nexus 18.12
+  essadonut, not reproduced here).
+
 ## 0.1.10
 - AutoAttack=0: if the dog goes for a person on its own, it is called off at once and runs back to you, or sits down
   again if you told it to stay. Sic 'em still works.

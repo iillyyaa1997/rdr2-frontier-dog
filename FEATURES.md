@@ -158,6 +158,10 @@ better, and has a character of its own. Every system below can be switched off i
 - FrontierDog.log says, every time the dog goes for someone, who it was, what they were doing and what sent the dog
   (a rule of the mod or the game itself); the logs of the last 5 game runs are kept (0.1.9; ✅ 11.12 in game: defending
   and the bite it made, a fight no rule started, the 5 logs; «Sic 'em» record not seen - the test pad did not lock on).
+- If the game freezes inside a step of the mod, FrontierDog.log says which step (and which call inside the HUD step)
+  and lists the code addresses on the game's main thread stack as module+offset; a pause shows as «module wait» without
+  them (0.1.11; ✅ 18.12 in game: an artificial 6.5 s hang in the test build gave ntdll -> KERNELBASE Sleep ->
+  FrontierDog.asi, the release build loads with no warnings and a 9 s pause gave «wait» only).
 
 ## Planned
 - Real Shiba coats (red, sesame, black and tan) as own textures — own texture dictionaries work in game now.
